@@ -47,13 +47,16 @@ static bool isSingleDimSimpleGatherWithImplicitIndexDimImpl(OpType op) {
       dims.getStartIndexMap() != dims.getCollapsedSliceDims())
     return false;
 
-  // (C2) The offset dims of the result are the trailing dimensions after the
-  // start index result dimensions.
-  if (!isSeq(dims.getOffsetDims(), startIndicesType.getRank(),
-             resultType.getRank() - startIndicesType.getRank()))
-    return false;
-
-  return true;
+  // (C2) TensorRT inserts the index dimensions at the gather axis.
+  // The slice dimensions occupy the remaining positions in the result.
+  int64_t gatherAxis = dims.getStartIndexMap().front();
+  int64_t indicesRank = startIndicesType.getRank();
+  SmallVector<int64_t> expectedOffsetDims;
+  for (int64_t dim = 0; dim < resultType.getRank(); ++dim) {
+    if (dim < gatherAxis || dim >= gatherAxis + indicesRank)
+      expectedOffsetDims.push_back(dim);
+  }
+  return llvm::equal(dims.getOffsetDims(), expectedOffsetDims);
 }
 
 std::optional<int64_t>

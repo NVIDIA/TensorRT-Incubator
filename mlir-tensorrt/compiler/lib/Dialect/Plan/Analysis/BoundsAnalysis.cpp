@@ -233,6 +233,14 @@ LogicalResult ShapeBoundsForwardAnalysis::visitOperation(
     joinCallback(withOp.getResult(), *ranges);
     return success();
   }
+
+  if (auto castOp = dyn_cast<tensor::CastOp>(op)) {
+    const BoundsArray &bounds = operands[0]->getValue();
+    if (!bounds.isUninitialized())
+      joinCallback(castOp.getResult(), bounds.getValue());
+    return success();
+  }
+
   return success();
 }
 
