@@ -183,7 +183,7 @@ static Value expandRank(RewriterBase &rewriter, Location loc,
     staticShape[i] = 1;
     shapeComponents[i] = rewriter.create<tensorrt::ConstantOp>(
         loc, rewriter.getI32TensorAttr(
-                 {static_cast<int32_t>(inputType.getDimSize(1))}));
+                 {static_cast<int32_t>(staticShape[i])}));
   }
   auto newShape = rewriter.create<tensorrt::ConcatenationOp>(
       loc,

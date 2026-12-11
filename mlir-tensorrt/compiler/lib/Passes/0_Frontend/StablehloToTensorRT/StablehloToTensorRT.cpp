@@ -4326,6 +4326,27 @@ void mlir::populateStablehloToTensorRtConversionPattern(
 
       Value element = concatOp.getOperands()[elementValue.getLinearIndex()];
 
+      // A [1:2:1] slice of two concatenated singletons selects the second.
+      auto sliceOp = element.getDefiningOp<stablehlo::RealDynamicSliceOp>();
+      if (sliceOp) {
+        APInt limit;
+        if (!matchPattern(sliceOp.getStartIndices(), m_One()) ||
+            !matchPattern(sliceOp.getLimitIndices(), m_ConstantInt(&limit)) ||
+            limit != 2 || !matchPattern(sliceOp.getStrides(), m_One()))
+          return {};
+
+        Value source = sliceOp.getOperand();
+        auto sourceConcat = source.getDefiningOp<stablehlo::ConcatenateOp>();
+        if (!sourceConcat || sourceConcat.getNumOperands() != 2)
+          return {};
+        for (Value part : sourceConcat.getOperands()) {
+          auto type = dyn_cast_if_present<RankedTensorType>(part.getType());
+          if (!type || type.getRank() != 1 || type.getDimSize(0) != 1)
+            return {};
+        }
+        element = sourceConcat.getOperands()[1];
+      }
+
       DenseElementsAttr splat = {};
       if (!valueTensorType.isDynamicDim(dimExtent.dim) &&
           matchPattern(element, m_Constant(&splat)))

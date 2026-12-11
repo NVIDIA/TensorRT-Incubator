@@ -201,8 +201,11 @@ FailureOr<Value> FallbackSchedule::generateSchedule(
          Value tiledCTAsForallH{};
          if (!parameters.getGridShape().empty()) {
            transform::TileUsingForallOp tiledCTAs =
-               b.tileToForall(linalgRootOpH, parameters.getGridShape(),
-                              transform::NumThreadsSpec());
+               ShapedType::isDynamicShape(parameters.getGridShape())
+                   ? b.tileToForall(linalgRootOpH,
+                                    parameters.getCtaWorkloadShape())
+                   : b.tileToForall(linalgRootOpH, parameters.getGridShape(),
+                                    transform::NumThreadsSpec());
            tiledCTAs.setMappingAttr(*ctaMapping);
            tiledCTAsForallH = tiledCTAs.getForallOp();
            linalgRootOpH = tiledCTAs.getTiledOp();
@@ -344,9 +347,38 @@ FailureOr<Value> FallbackSchedule::generateSchedule(
 FailureOr<SmallVector<FallbackScheduleParametersAttr>>
 FallbackSchedule::enumerateParameters(
     linalg::LinalgOp op, const TransformScheduleOptions &options) const {
-  if (ShapedType::isDynamicShape(op.getStaticLoopRanges())) {
-    LLVM_DEBUG(DBGS() << "detected dynamic shape in root op: " << op << "\n");
-    return failure();
+  SmallVector<int64_t> loopRanges = op.getStaticLoopRanges();
+  if (ShapedType::isDynamicShape(loopRanges)) {
+    // Tile one row per block when only the parallel extent is dynamic.
+    if (op.getNumParallelLoops() != 1 || op.getNumReductionLoops() == 0 ||
+        llvm::count(loopRanges, ShapedType::kDynamic) != 1)
+      return failure();
+    unsigned rowDim =
+        llvm::find(loopRanges, ShapedType::kDynamic) - loopRanges.begin();
+    if (op.getIteratorTypesArray()[rowDim] != utils::IteratorType::parallel)
+      return failure();
+
+    for (AffineMap map : op.getIndexingMapsArray()) {
+      if (!map.isProjectedPermutation())
+        return failure();
+    }
+    AffineMap rowMap = AffineMap::get(op.getNumLoops(), 0,
+                                     getAffineDimExpr(rowDim, op.getContext()));
+    for (OpOperand &output : op.getDpsInitsMutable()) {
+      if (op.getMatchingIndexingMap(&output) != rowMap)
+        return failure();
+    }
+
+    SmallVector<int64_t> tile(loopRanges.size(), 0);
+    SmallVector<int64_t> grid(loopRanges.size(), 0);
+    tile[rowDim] = 1;
+    grid[rowDim] = ShapedType::kDynamic;
+    return SmallVector<FallbackScheduleParametersAttr>{
+        FallbackScheduleParametersAttr::get(
+            op.getContext(), options.gpuTargetInfo, /*ctaWorkloadShape=*/tile,
+            /*ctaBlockingShape=*/tile, /*threadTileShape=*/tile,
+            /*gridShape=*/grid, /*threadBlockShape=*/tile,
+            /*disableVectorization=*/true)};
   }
 
   /// Upstream tiling utilities don't do well when the indexing maps contain

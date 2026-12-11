@@ -118,6 +118,24 @@ public:
   }
 };
 
+class SelectOpImpl
+    : public InferTensorValueRangeInterface::ExternalModel<SelectOpImpl,
+                                                           stablehlo::SelectOp> {
+public:
+  void
+  inferResultRangesFromOptional(Operation *op,
+                                ArrayRef<IntOrTensorValueRange> argRanges,
+                                SetTensorValueLatticeFn setResultRanges) const {
+    const auto *onTrue = argRanges[1].dyn_cast<const BoundsArray *>();
+    const auto *onFalse = argRanges[2].dyn_cast<const BoundsArray *>();
+    BoundsArray bounds;
+    if (onTrue && onFalse && !onTrue->isUninitialized() &&
+        !onFalse->isUninitialized())
+      bounds = BoundsArray::join(*onTrue, *onFalse);
+    setResultRanges(op->getResult(0), bounds);
+  }
+};
+
 class SliceOpImpl
     : public InferTensorValueRangeInterface::ExternalModel<SliceOpImpl,
                                                            stablehlo::SliceOp> {
@@ -188,6 +206,7 @@ void mlir::stablehlo::registerInferTensorValueRangeInterfaceExternalModels(
   registry.addExtension(
       +[](MLIRContext *ctx, stablehlo::StablehloDialect *dialect) {
         stablehlo::ConvertOp::attachInterface<ConvertOpImpl>(*ctx);
+        stablehlo::SelectOp::attachInterface<SelectOpImpl>(*ctx);
         stablehlo::SliceOp::attachInterface<SliceOpImpl>(*ctx);
       });
 }
