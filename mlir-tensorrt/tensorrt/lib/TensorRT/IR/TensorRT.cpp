@@ -813,6 +813,15 @@ OpFoldResult tensorrt::ElementWiseOp::fold(FoldAdaptor adaptor) {
           return l + r;
         if (mode == ElementWiseOperation::kSUB)
           return l - r;
+
+        if (mode == ElementWiseOperation::kMIN) {
+          return l.slt(r) ? l : r;
+        }
+
+        if (mode == ElementWiseOperation::kMAX) {
+          return l.sgt(r) ? l : r;
+        }
+
         return {};
       });
 }
