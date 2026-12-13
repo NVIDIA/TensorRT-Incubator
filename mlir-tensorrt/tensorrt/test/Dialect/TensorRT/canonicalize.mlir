@@ -1098,6 +1098,32 @@ func.func @ewise_sub_const_fold() -> tensor<2xi32> {
 
 // -----
 
+func.func @ewise_mul_const_fold() -> tensor<2xi32> {
+  %0 = tensorrt.constant dense<[1, 2]> : tensor<2xi32>
+  %1 = tensorrt.constant dense<[3, 4]> : tensor<2xi32>
+  %2 = tensorrt.element_wise <kPROD>(%0, %1 : tensor<2xi32>, tensor<2xi32>) -> tensor<2xi32>
+  return %2 : tensor<2xi32>
+}
+
+// CHECK-LABEL: @ewise_mul_const_fold
+// CHECK-NEXT:  %[[RESULT:[^ ]+]] = tensorrt.constant dense<[3, 8]> : tensor<2xi32>
+// CHECK-NEXT:  return %[[RESULT]] : tensor<2xi32>
+
+// -----
+
+func.func @ewise_mul_overflow() -> tensor<2xi32> {
+  %0 = tensorrt.constant dense<[50000, 2]> : tensor<2xi32>
+  %1 = tensorrt.constant dense<[50000, 4]> : tensor<2xi32>
+  %2 = tensorrt.element_wise <kPROD>(%0, %1 : tensor<2xi32>, tensor<2xi32>) -> tensor<2xi32>
+  return %2 : tensor<2xi32>
+}
+
+// CHECK-LABEL: @ewise_mul_overflow
+// CHECK:       %[[PROD:[^ ]+]] = tensorrt.element_wise <kPROD>
+// CHECK-NEXT:  return %[[PROD]] : tensor<2xi32>
+
+// -----
+
 func.func @ewise_const_fold_unsupported() -> tensor<2xf32> {
   %0 = tensorrt.constant dense<1.0> : tensor<2xf32>
   %1 = tensorrt.constant dense<2.0> : tensor<2xf32>

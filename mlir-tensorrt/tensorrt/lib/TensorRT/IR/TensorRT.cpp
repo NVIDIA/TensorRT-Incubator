@@ -813,6 +813,13 @@ OpFoldResult tensorrt::ElementWiseOp::fold(FoldAdaptor adaptor) {
           return l + r;
         if (mode == ElementWiseOperation::kSUB)
           return l - r;
+        if (mode == ElementWiseOperation::kPROD) {
+          bool overflow;
+          APInt product = l.smul_ov(r, overflow);
+          if (overflow)
+            return {};
+          return product;
+        }
         return {};
       });
 }
