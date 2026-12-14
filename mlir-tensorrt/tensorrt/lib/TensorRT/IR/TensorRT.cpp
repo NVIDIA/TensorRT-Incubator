@@ -791,7 +791,7 @@ OpFoldResult tensorrt::ElementWiseOp::fold(FoldAdaptor adaptor) {
   // We currently only support folding elementwise operations for common
   // simple calculations on shape tensors.
   // TODO: add support for broadcasting case
-  if (resultType.getRank() != 1 || !resultType.getElementType().isInteger(32) ||
+  if (resultType.getRank() >= 2 || !resultType.getElementType().isInteger(32) ||
       getInput1().getType() != getInput2().getType() ||
       getInput1().getType() != resultType)
     return {};

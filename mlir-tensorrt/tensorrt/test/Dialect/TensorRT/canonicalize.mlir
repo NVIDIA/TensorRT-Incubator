@@ -1631,3 +1631,18 @@ func.func @remove_prod_div_pair_int_neg(%arg0: tensor<1x1x7x7xi8>) -> tensor<1x1
 //  CHECK-NEXT: %[[v0:.+]] = tensorrt.element_wise <kPROD>(%[[arg0]], %[[cst_i8_1]] : {{.*}}) -> tensor<1x1x7x7xi8>
 //  CHECK-NEXT: %[[v1:.+]] = tensorrt.element_wise <kDIV>(%[[v0]], %[[cst_i8_0]] : {{.*}}) -> tensor<1x1x7x7xi8>
 //  CHECK-NEXT: return %[[v1]] : tensor<1x1x7x7xi8>
+
+
+// -----
+
+// CHECK-LABEL: func.func @ewise_scalar_sum_const_fold()
+// CHECK-NEXT: %[[SUM:[^ ]+]] = tensorrt.constant dense<5> : tensor<i32>
+// CHECK-NEXT: return %[[SUM]] : tensor<i32>
+
+func.func @ewise_scalar_sum_const_fold() ->tensor<i32>
+{
+  %0 = tensorrt.constant dense<2> : tensor<i32>
+  %1 = tensorrt.constant dense<3> : tensor<i32>
+  %3 = tensorrt.element_wise <kSUM>(%0, %1 : tensor<i32>, tensor<i32>) -> tensor<i32>
+  return %3 : tensor<i32>
+}
