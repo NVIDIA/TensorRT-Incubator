@@ -822,6 +822,16 @@ OpFoldResult tensorrt::ElementWiseOp::fold(FoldAdaptor adaptor) {
 //===----------------------------------------------------------------------===//
 
 OpFoldResult tensorrt::UnaryOp::fold(FoldAdaptor adaptor) {
+
+  if (getUnaryOperation() == UnaryOperation::kNOT) {
+    auto parentOp = getInput().getDefiningOp<tensorrt::UnaryOp>();
+    if (!parentOp || parentOp.getUnaryOperation() != UnaryOperation::kNOT) {
+      return {};
+    }
+
+    return parentOp.getInput();
+  }
+
   Attribute input = adaptor.getInput();
   if (!input)
     return {};

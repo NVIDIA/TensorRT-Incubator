@@ -1631,3 +1631,17 @@ func.func @remove_prod_div_pair_int_neg(%arg0: tensor<1x1x7x7xi8>) -> tensor<1x1
 //  CHECK-NEXT: %[[v0:.+]] = tensorrt.element_wise <kPROD>(%[[arg0]], %[[cst_i8_1]] : {{.*}}) -> tensor<1x1x7x7xi8>
 //  CHECK-NEXT: %[[v1:.+]] = tensorrt.element_wise <kDIV>(%[[v0]], %[[cst_i8_0]] : {{.*}}) -> tensor<1x1x7x7xi8>
 //  CHECK-NEXT: return %[[v1]] : tensor<1x1x7x7xi8>
+
+
+// -----
+
+// CHECK-LABEL: func.func @double_not(
+// CHECK-SAME: %[[INPUT:[^:]+]]: tensor<2xi1>
+// CHECK-NEXT: return %[[INPUT]] : tensor<2xi1>
+
+func.func @double_not(%arg0: tensor<2xi1>) -> tensor<2xi1>
+{
+  %0 = tensorrt.unary {unaryOperation = #tensorrt.unary_operation<kNOT>} %arg0 : tensor<2xi1>
+  %1 = tensorrt.unary {unaryOperation = #tensorrt.unary_operation<kNOT>} %0 : tensor<2xi1>
+  return %1 : tensor<2xi1>
+}
