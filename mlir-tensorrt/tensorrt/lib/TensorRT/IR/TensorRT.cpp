@@ -281,21 +281,36 @@ struct SubToSumRewriter : public OpRewritePattern<ElementWiseOp> {
 /// This rewrites `sum(x,neg(y))` if `y` is not a constant to `sub(x, y)`. This
 /// pattern and the above won't ping-pong because `SubToSum` only applies if `y`
 /// is constant and follows a convolution.
-struct SumToSubRewriter : public OpRewritePattern<ElementWiseOp> {
+struct SumToSubRewriter : public OpRewritePattern<ElementWiseOp>
+{
   using OpRewritePattern::OpRewritePattern;
-  LogicalResult matchAndRewrite(ElementWiseOp op,
-                                PatternRewriter &rewriter) const override {
+  LogicalResult matchAndRewrite(ElementWiseOp op, PatternRewriter &rewriter) const override
+  {
     if (op.getElementwiseOperation() != ElementWiseOperation::kSUM)
       return failure();
-    auto negOp = op.getInput2().getDefiningOp<UnaryOp>();
-    if (!negOp || negOp.getUnaryOperation() != UnaryOperation::kNEG)
-      return failure();
-    if (matchPattern(negOp.getInput(), m_Constant()))
-      return failure();
-    rewriter.replaceOpWithNewOp<ElementWiseOp>(
-        op, op.getInput1(), negOp.getInput(), ElementWiseOperation::kSUB);
-    return success();
+
+    bool flag = false;
+    for(unsigned i : {1u, 0u})
+    {
+      auto negOp = op.getOperand(i).getDefiningOp<UnaryOp>();
+      if(!negOp || negOp.getUnaryOperation() != UnaryOperation::kNEG)
+      {
+        continue;
+      }
+
+      if(matchPattern(negOp.getInput(), m_Constant()))
+      {
+        continue;
+      }
+
+      rewriter.replaceOpWithNewOp<ElementWiseOp>(op, op.getOperand(1 - i), negOp.getInput(), ElementWiseOperation::kSUB);
+      flag = true;
+      break;
+    }
+
+    return flag == true ? success() : failure();
   }
+
 };
 } // namespace
 
