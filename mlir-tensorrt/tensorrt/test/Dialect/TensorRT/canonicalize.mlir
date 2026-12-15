@@ -1631,3 +1631,16 @@ func.func @remove_prod_div_pair_int_neg(%arg0: tensor<1x1x7x7xi8>) -> tensor<1x1
 //  CHECK-NEXT: %[[v0:.+]] = tensorrt.element_wise <kPROD>(%[[arg0]], %[[cst_i8_1]] : {{.*}}) -> tensor<1x1x7x7xi8>
 //  CHECK-NEXT: %[[v1:.+]] = tensorrt.element_wise <kDIV>(%[[v0]], %[[cst_i8_0]] : {{.*}}) -> tensor<1x1x7x7xi8>
 //  CHECK-NEXT: return %[[v1]] : tensor<1x1x7x7xi8>
+
+// -----
+// CHECK-LABEL: func.func @neg_sum_to_sub(
+// CHECK-SAME: %[[X:[^:]+]]: tensor<1024xf32>, %[[Y:[^:]+]]: tensor<1024xf32>
+// CHECK-NEXT: %[[SUB:[^ ]+]] = tensorrt.element_wise <kSUB>(%[[Y]], %[[X]] :
+// CHECK-NEXT: return %[[SUB]] : tensor<1024xf32>
+
+func.func @neg_sum_to_sub(%arg0: tensor<1024xf32>, %arg1: tensor<1024xf32>) -> tensor<1024xf32>
+{
+  %0 = tensorrt.unary {unaryOperation = #tensorrt.unary_operation<kNEG>} %arg0 : tensor<1024xf32>
+  %1 = tensorrt.element_wise <kSUM>(%0, %arg1 : tensor<1024xf32>, tensor<1024xf32>) -> tensor<1024xf32>
+  return %1 : tensor<1024xf32>
+}
