@@ -265,6 +265,15 @@ struct SubToSumRewriter : public OpRewritePattern<ElementWiseOp> {
                                 PatternRewriter &rewriter) const override {
     if (op.getElementwiseOperation() != ElementWiseOperation::kSUB)
       return failure();
+
+    // Rewrite x - NEG(y) to x + y.
+    auto negOp = op.getInput2().getDefiningOp<UnaryOp>();
+    if (negOp && negOp.getUnaryOperation() == UnaryOperation::kNEG) {
+      rewriter.replaceOpWithNewOp<ElementWiseOp>(
+          op, op.getInput1(), negOp.getInput(), ElementWiseOperation::kSUM);
+      return success();
+    }
+
     // Canonicalize sub-to-sum if (a) producer is convolution and (b) RHS is a
     // constant.
     if (!isa_and_nonnull<ConvolutionOp>(op.getInput1().getDefiningOp()) ||
