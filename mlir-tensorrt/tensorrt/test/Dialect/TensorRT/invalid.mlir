@@ -514,6 +514,15 @@ func.func @concat(%arg0: tensor<5x5x1x32xf32>, %arg1: tensor<5x5x3x32xf32>, %arg
 
 // -----
 
+func.func @concat_dynamic_first_input_conflicting_rows(
+    %arg0: tensor<?x2xf32>, %arg1: tensor<3x2xf32>, %arg2: tensor<4x2xf32>) -> tensor<?x6xf32> {
+  // expected-error @below {{'tensorrt.concatenation' op input tensor[2] has size 4 at dimension 0, while the value should be 3}}
+  %0 = tensorrt.concatenation {axis = 1 : i32} ins(%arg0, %arg1, %arg2 : tensor<?x2xf32>, tensor<3x2xf32>, tensor<4x2xf32>) -> tensor<?x6xf32>
+  return %0 : tensor<?x6xf32>
+}
+
+// -----
+
 func.func @trt_reduce(%arg0: tensor<?x2xf32>) -> (tensor<?xf32>) {
   // expected-error @below {{'tensorrt.reduce' op inferred type(s) 'tensor<?x1xf32>' are incompatible with return type(s) of operation 'tensor<?xf32>'}}
   // expected-error @below {{op failed to infer returned types}}
