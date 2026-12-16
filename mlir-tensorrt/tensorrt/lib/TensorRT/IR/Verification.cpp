@@ -570,25 +570,33 @@ LogicalResult tensorrt::ConcatenationOp::verify() {
 
   // Verify that all inputs have the same rank and that shapes are equal (except
   // for concat axis dimension).
-  SmallVector<SmallVector<uint32_t>> inputDimensions;
-  for (size_t i = 1; i < getInputs().size(); ++i) {
+  SmallVector<int64_t> knownDims(input0Rank, ShapedType::kDynamic);
+  for (size_t i = 0; i < getInputs().size(); ++i) {
     auto curInputType = cast<RankedTensorType>(getInputs()[i].getType());
     auto curInputRank = curInputType.getRank();
     if (curInputRank != input0Rank)
       return emitOpError("input rank at input[")
              << i << "] is " << curInputRank
              << " which is different from the rank of input tensor at index 0";
+
     for (unsigned j = 0; j < curInputType.getShape().size(); ++j) {
       if (j == concatAxis)
         continue;
+
       // If one of dimension is dynamic, continue
-      if (curInputType.isDynamicDim(j) || input0Type.isDynamicDim(j))
+      if (curInputType.isDynamicDim(j))
         continue;
-      if (curInputType.getDimSize(j) != input0Type.getDimSize(j))
+
+      if (knownDims[j] == ShapedType::kDynamic) {
+        knownDims[j] = curInputType.getDimSize(j);
+        continue;
+      }
+
+      if (curInputType.getDimSize(j) != knownDims[j])
         return emitOpError("input tensor[")
                << i << "] has size " << curInputType.getShape()[j]
                << " at dimension " << j << ", while the value should be "
-               << input0Type.getDimSize(j);
+               << knownDims[j];
     }
   }
   return success();
