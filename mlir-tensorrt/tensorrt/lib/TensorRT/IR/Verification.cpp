@@ -779,23 +779,50 @@ LogicalResult tensorrt::ReshapeOp::verify() {
       inputType.getNumElements() != resultType.getNumElements())
     return emitOpError("input and result tensor types should have the same "
                        "number of elements");
-
-  if (!getShape() && resultType.getNumDynamicDims() > 1)
-    return emitOpError("result type may have at most one dynamic dimension "
-                       "if the 'shape' operand is not provided");
-
-  // For dynamic reshapes, check that the shape tensor is of known shape and is
-  // congruent with result rank.
   if (getShape()) {
+    // For dynamic reshapes, check that the shape tensor is of known
+    // shape and is
+    // congruent with result rank.
     TensorType shapeType = getShape().getType();
     if (!shapeType.hasStaticShape())
       return emitOpError()
              << "dynamic reshape must be a 1D tensor of known shape";
+
     if (shapeType.getDimSize(0) != resultType.getRank())
       return emitOpError() << "reshape tensor size (" << shapeType.getDimSize(0)
                            << ") does not match result type rank ("
                            << resultType.getRank() << ")";
-  }
+  } else {
+    if (resultType.getNumDynamicDims() > 1) {
+      return emitOpError("result type may have at most one dynamic dimension "
+                         "if the 'shape' operand is not provided");
+    } else {
+      if (inputType.hasStaticShape() && resultType.getNumDynamicDims() == 1) {
+        int64_t remaining = inputType.getNumElements();
+        bool flag = true;
+        for (int64_t i = 0; i < resultType.getRank(); i++) {
+          if (!resultType.isDynamicDim(i)) {
+            int64_t dim = resultType.getDimSize(i);
+            if (dim == 0 || remaining % dim != 0) {
+              flag = false;
+              break;
+            }
+
+            remaining /= dim;
+          } // if
+
+        } // for
+
+        if (!flag) {
+          return emitOpError("input and result tensor types should have the "
+                             "same number of elements");
+        }
+
+      } // if
+
+    } // else
+
+  } // else
 
   return success();
 }

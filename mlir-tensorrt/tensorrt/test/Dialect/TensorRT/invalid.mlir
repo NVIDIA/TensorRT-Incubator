@@ -2699,3 +2699,14 @@ func.func @dynamic_quantization(%arg0: tensor<2x32xf32>, %arg1: tensor<f32>) -> 
     %quantized, %scales = tensorrt.dynamic_quantize {axis = 1 : i32} in(%arg0 : tensor<2x32xf32>) double_quant_scale(%arg1 : tensor<f32>) -> tensor<2x32xf4E2M1FN>, tensor<2x3xf8E4M3FN>
     return %quantized, %scales : tensor<2x32xf4E2M1FN>, tensor<2x3xf8E4M3FN>
 }
+
+
+
+// -----
+
+func.func @reshape_invalid_dynamic_dim(%arg0: tensor<2x3xf32>) -> tensor<4x?xf32>
+{
+  // expected-error @below {{input and result tensor types should have the same number of elements}}
+  %0 = tensorrt.reshape %arg0 : tensor<2x3xf32> to tensor<4x?xf32>
+  return %0 : tensor<4x?xf32>
+}
