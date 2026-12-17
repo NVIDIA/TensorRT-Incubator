@@ -975,6 +975,28 @@ func.func @trt_padding(%arg0 : tensor<1x1x10x10xf32>) -> tensor<1x1x8x8xf32> {
 
 // -----
 
+func.func @trt_padding_dynamic_width(%arg0: tensor<1x1x10x?xf32>) -> tensor<1x1x1x?xf32> {
+  // expected-error @below {{shape error on dimension 2 : pre padding amount: -11; post padding amount: 2; origin dimension: 10}}
+  %0 = tensorrt.padding {
+    prePadding = array<i64: -11, 0>,
+    postPadding = array<i64: 2, 0>
+  } ins(%arg0 : tensor<1x1x10x?xf32>) -> tensor<1x1x1x?xf32>
+  return %0 : tensor<1x1x1x?xf32>
+}
+
+// -----
+
+func.func @trt_padding_dynamic_height(%arg0: tensor<1x1x?x10xf32>) -> tensor<1x1x?x1xf32> {
+  // expected-error @below {{shape error on dimension 3 : pre padding amount: -11; post padding amount: 2; origin dimension: 10}}
+  %0 = tensorrt.padding {
+    prePadding = array<i64: 0, -11>,
+    postPadding = array<i64: 0, 2>
+  } ins(%arg0 : tensor<1x1x?x10xf32>) -> tensor<1x1x?x1xf32>
+  return %0 : tensor<1x1x?x1xf32>
+}
+
+// -----
+
 func.func @trt_transpose(%arg0 : tensor<10x20x30xf32>) -> tensor<20x10x30xf32> {
   // expected-error @below {{'tensorrt.transpose' op expected "permutation" to be a permutation of rank 3}}
   %0 = tensorrt.transpose {permutation = affine_map<(d0, d1, d2)->(d1, d0)>}
