@@ -731,12 +731,9 @@ LogicalResult tensorrt::PaddingOp::verify() {
                          << " and " << getPostPaddingAttrName()
                          << " input of size: " << getPostPadding().size();
 
-  if (inputShape[inputRank - 1] != ShapedType::kDynamic &&
-      inputShape[inputRank - 2] != ShapedType::kDynamic) {
+  if (inputShape[inputRank - 2] != ShapedType::kDynamic) {
     const int64_t firstPre = getPrePadding()[0];
-    const int64_t secondPre = getPrePadding()[1];
     const int64_t firstPost = getPostPadding()[0];
-    const int64_t secondPost = getPostPadding()[1];
     if (firstPre + inputShape[inputRank - 2] < 0 ||
         firstPost + inputShape[inputRank - 2] < 0 ||
         firstPre + firstPost + inputShape[inputRank - 2] < 0)
@@ -745,6 +742,11 @@ LogicalResult tensorrt::PaddingOp::verify() {
                            << "pre padding amount: " << firstPre << "; "
                            << "post padding amount: " << firstPost << "; "
                            << "origin dimension: " << inputShape[inputRank - 2];
+  }
+
+  if (inputShape[inputRank - 1] != ShapedType::kDynamic) {
+    const int64_t secondPre = getPrePadding()[1];
+    const int64_t secondPost = getPostPadding()[1];
     if (secondPre + inputShape[inputRank - 1] < 0 ||
         secondPost + inputShape[inputRank - 1] < 0 ||
         secondPre + secondPost + inputShape[inputRank - 1] < 0)
