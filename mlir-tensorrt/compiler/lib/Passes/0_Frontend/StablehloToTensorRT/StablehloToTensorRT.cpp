@@ -3750,7 +3750,13 @@ getTensorRTTopKOperation(TensorRTConversionPatternRewriter &rewriter,
       dyn_cast<DictionaryAttr>(customCallAttrs.get("mhlo.attributes"));
   if (!topKAttrs || topKAttrs.empty())
     return failure();
-  int64_t k = cast<IntegerAttr>(topKAttrs.get("k")).getValue().getSExtValue();
+
+  auto kAttr = dyn_cast_if_present<IntegerAttr>(topKAttrs.get("k"));
+  if (!kAttr) {
+    return failure();
+  }
+
+  int64_t k = kAttr.getValue().getSExtValue();
   // TensorRT doesn't support k greater than `tensorrt::TopKOp::kMaxK`.
   if (k > tensorrt::TopKOp::kMaxK)
     return failure();
@@ -3758,8 +3764,13 @@ getTensorRTTopKOperation(TensorRTConversionPatternRewriter &rewriter,
       cast<RankedTensorType>(op->getResultTypes().front());
   // MHLO top k is always applied along last dimension.
   int64_t axis = resultType.getRank() - 1;
-  auto largest =
-      cast<IntegerAttr>(topKAttrs.get("largest")).getValue().getBoolValue();
+  auto largestAttr = dyn_cast_if_present<BoolAttr>(topKAttrs.get("largest"));
+  if (!largestAttr) {
+    return failure();
+  }
+
+  auto largest = largestAttr.getValue();
+
   auto trtTopKOperation =
       largest ? tensorrt::TopKOperation::kMAX : tensorrt::TopKOperation::kMIN;
 

@@ -91,3 +91,23 @@ func.func private @block_dq(%arg0: tensor<258x256xi4>) -> tensor<258x256xf32> at
   %3 = stablehlo.multiply %2, %1 : tensor<258x256xf32>
   return %3 : tensor<258x256xf32>
 }
+
+// -----
+
+func.func @topk_missing_k(%arg0: tensor<4xf16>) -> (tensor<3xf16>, tensor<3xi32>) {
+  // expected-error @below {{failed to legalize operation 'stablehlo.custom_call' that was explicitly marked illegal}}
+  %0:2 = stablehlo.custom_call @mhlo.topk(%arg0) {
+    mhlo.attributes = {largest = true}, mhlo.version = 1 : i64
+  } : (tensor<4xf16>) -> (tensor<3xf16>, tensor<3xi32>)
+  return %0#0, %0#1 : tensor<3xf16>, tensor<3xi32>
+}
+
+// -----
+
+func.func @topk_missing_largest(%arg0: tensor<4xf16>) -> (tensor<3xf16>, tensor<3xi32>) {
+  // expected-error @below {{failed to legalize operation 'stablehlo.custom_call' that was explicitly marked illegal}}
+  %0:2 = stablehlo.custom_call @mhlo.topk(%arg0) {
+    mhlo.attributes = {k = 3 : i64}, mhlo.version = 1 : i64
+  } : (tensor<4xf16>) -> (tensor<3xf16>, tensor<3xi32>)
+  return %0#0, %0#1 : tensor<3xf16>, tensor<3xi32>
+}
