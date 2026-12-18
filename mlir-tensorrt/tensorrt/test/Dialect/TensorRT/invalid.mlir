@@ -477,6 +477,17 @@ func.func @trt_topk(%arg0: tensor<?x10xf32>) -> (tensor<?x11xf32>, tensor<?x11xi
 }
 
 // -----
+
+func.func @trt_topk_exceeds_max_k(%arg0: tensor<1x4096xf32>) -> (tensor<1x3841xf32>, tensor<1x3841xi32>) {
+  // expected-error @below {{'tensorrt.top_k' op expected K to be at most 3840}}
+  %0, %1 = tensorrt.top_k <kMAX> {
+    k = 3841 : i64,
+    axis = 1 : i64
+  } %arg0 : tensor<1x4096xf32> -> tensor<1x3841xf32>, tensor<1x3841xi32>
+  return %0, %1 : tensor<1x3841xf32>, tensor<1x3841xi32>
+}
+
+// -----
 func.func @trt_topk_mismatched_dims(%arg0: tensor<10x5xf32>) -> (tensor<9x1xf32>, tensor<9x1xi32>) {
   // expected-error @below {{'tensorrt.top_k' op inferred type(s) 'tensor<10x1xf32>', 'tensor<10x1xi32>' are incompatible with return type(s) of operation 'tensor<9x1xf32>', 'tensor<9x1xi32>'}}
   // expected-error @below {{'tensorrt.top_k' op failed to infer returned types}}

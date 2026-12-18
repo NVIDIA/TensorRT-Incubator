@@ -384,6 +384,11 @@ static LogicalResult verifyTopKOperation(Operation *op, TensorType inputType,
     return op->emitOpError("expected result shapes dim ")
            << reductionDim << " to equal " << k;
 
+  if (k > tensorrt::TopKOp::kMaxK) {
+    return op->emitOpError("expected K to be at most ")
+           << tensorrt::TopKOp::kMaxK;
+  }
+
   // If the rank of the reduction dimension is known, then we can
   // verify that k is not OOB.
   if (!inputType.isDynamicDim(reductionDim) &&
