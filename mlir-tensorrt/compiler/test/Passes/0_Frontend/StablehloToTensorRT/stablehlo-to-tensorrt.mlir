@@ -2006,3 +2006,25 @@ func.func public @reduce_window_4d(%arg0: tensor<7x3x4x5xf32>) -> (tensor<7x3x4x
 //  CHECK-NEXT: %[[cst_1:.+]] = tensorrt.constant dense<5.000000e+00> : tensor<1x1x1x1xf32>
 //  CHECK-NEXT: %[[v1:.+]] = tensorrt.element_wise <kPROD>(%[[v0]], %[[cst_1]] : tensor<7x3x4x5xf32>, tensor<1x1x1x1xf32>) -> tensor<7x3x4x5xf32>
 //  CHECK-NEXT: return %[[v1]] : tensor<7x3x4x5xf32>
+
+// -----
+
+func.func @hlo_minimum_i1(%lhs: tensor<2xi1>, %rhs: tensor<2xi1>) -> tensor<2xi1> {
+  %0 = "stablehlo.minimum"(%lhs, %rhs) : (tensor<2xi1>, tensor<2xi1>) -> tensor<2xi1>
+  return %0 : tensor<2xi1>
+}
+
+// CHECK-LABEL: @hlo_minimum_i1
+// CHECK: %[[MIN:.+]] = tensorrt.element_wise <kAND>
+// CHECK-NEXT: return %[[MIN]] : tensor<2xi1>
+
+// -----
+
+func.func @hlo_maximum_i1(%lhs: tensor<2xi1>, %rhs: tensor<2xi1>) -> tensor<2xi1> {
+  %0 = "stablehlo.maximum"(%lhs, %rhs) : (tensor<2xi1>, tensor<2xi1>) -> tensor<2xi1>
+  return %0 : tensor<2xi1>
+}
+
+// CHECK-LABEL: @hlo_maximum_i1
+// CHECK: %[[MAX:.+]] = tensorrt.element_wise <kOR>
+// CHECK-NEXT: return %[[MAX]] : tensor<2xi1>

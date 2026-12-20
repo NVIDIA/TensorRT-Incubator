@@ -522,23 +522,34 @@ struct HloBinaryOpConverter : public ConvertHloOpToTensorRTPattern<HloOpType> {
                                                   targetTrtMajorVersion);
     Location loc = op.getLoc();
 
+    Value lhs = adaptor.getLhs();
+    Value rhs = adaptor.getRhs();
+    auto lhsType = cast<RankedTensorType>(lhs.getType());
+    auto rhsType = cast<RankedTensorType>(rhs.getType());
     if (EwiseOpEnumValue == tensorrt::ElementWiseOperation::kXOR ||
         EwiseOpEnumValue == tensorrt::ElementWiseOperation::kOR ||
         EwiseOpEnumValue == tensorrt::ElementWiseOperation::kAND) {
-      Value lhs = adaptor.getLhs();
-      Value rhs = adaptor.getRhs();
-      auto lhsType = cast<RankedTensorType>(lhs.getType());
-      auto rhsType = cast<RankedTensorType>(rhs.getType());
       if (!lhsType.getElementType().isInteger(1) ||
           !rhsType.getElementType().isInteger(1))
         return failure();
     }
 
+    auto mode = EwiseOpEnumValue;
+    if (EwiseOpEnumValue == tensorrt::ElementWiseOperation::kMIN ||
+        EwiseOpEnumValue == tensorrt::ElementWiseOperation::kMAX) {
+      if (lhsType.getElementType().isInteger(1) &&
+          rhsType.getElementType().isInteger(1)) {
+        mode = EwiseOpEnumValue == tensorrt::ElementWiseOperation::kMIN
+                   ? tensorrt::ElementWiseOperation::kAND
+                   : tensorrt::ElementWiseOperation::kOR;
+      }
+    }
+
     auto elementwiseOp = trtRewriter.checkAndCreate<tensorrt::ElementWiseOp>(
         loc, /*result=*/op.getType(),
-        /*input1=*/adaptor.getLhs(),
-        /*input2=*/adaptor.getRhs(),
-        /*elementwiseOperation=*/EwiseOpEnumValue);
+        /*input1=*/lhs,
+        /*input2=*/rhs,
+        /*elementwiseOperation=*/mode);
     if (!elementwiseOp)
       return failure();
     trtRewriter.replaceOp(op, elementwiseOp.getResult());
