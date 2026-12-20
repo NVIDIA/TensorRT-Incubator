@@ -4252,6 +4252,7 @@ void mlir::populateStablehloToTensorRtConversionPattern(
       MAKE_UNARY_OP_CONVERTER(ExpOp, kEXP),
       MAKE_UNARY_OP_CONVERTER(CosineOp, kCOS),
       MAKE_UNARY_OP_CONVERTER(SineOp, kSIN),
+      MAKE_UNARY_OP_CONVERTER(TanOp, kTAN),
       MAKE_UNARY_OP_CONVERTER(SqrtOp, kSQRT),
       MAKE_UNARY_OP_CONVERTER(NegOp, kNEG),
       MAKE_UNARY_OP_CONVERTER(LogOp, kLOG),

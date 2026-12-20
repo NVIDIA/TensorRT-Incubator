@@ -160,6 +160,16 @@ func.func @hlo_sine(%arg0: tensor<1x128x64xf32>) -> tensor<1x128x64xf32> {
 
 // -----
 
+func.func @hlo_tan(%arg0: tensor<1x128x64xf32>) -> tensor<1x128x64xf32> {
+  %0 = "stablehlo.tan"(%arg0) : (tensor<1x128x64xf32>) -> tensor<1x128x64xf32>
+  return %0 : tensor<1x128x64xf32>
+}
+
+// CHECK-LABEL: @hlo_tan(
+//       CHECK:   tensorrt.unary {unaryOperation = #tensorrt.unary_operation<kTAN>}
+
+// -----
+
 func.func @hlo_sqrt(%arg0: tensor<1x128x64xf32>) -> tensor<1x128x64xf32> {
   %0 = "stablehlo.sqrt"(%arg0) : (tensor<1x128x64xf32>) -> tensor<1x128x64xf32>
   return %0 : tensor<1x128x64xf32>
