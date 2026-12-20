@@ -91,3 +91,21 @@ func.func private @block_dq(%arg0: tensor<258x256xi4>) -> tensor<258x256xf32> at
   %3 = stablehlo.multiply %2, %1 : tensor<258x256xf32>
   return %3 : tensor<258x256xf32>
 }
+
+// -----
+
+func.func @quantize_unknown_mode(%arg0: tensor<4xf32>) -> tensor<4xi8> {
+  %scale = stablehlo.constant dense<1.0> : tensor<f32>
+  // expected-error @below {{failed to legalize operation 'stablehlo.custom_call' that was explicitly marked illegal}}
+  %0 = stablehlo.custom_call @tensorrt.quantize(%arg0, %scale) {mode = "unknown"} : (tensor<4xf32>, tensor<f32>) -> tensor<4xi8>
+  return %0 : tensor<4xi8>
+}
+
+// -----
+
+func.func @dequantize_unknown_mode(%arg0: tensor<4xi8>) -> tensor<4xf32> {
+  %scale = stablehlo.constant dense<1.0> : tensor<f32>
+  // expected-error @below {{failed to legalize operation 'stablehlo.custom_call' that was explicitly marked illegal}}
+  %0 = stablehlo.custom_call @tensorrt.dequantize(%arg0, %scale) {mode = "unknown"} : (tensor<4xi8>, tensor<f32>) -> tensor<4xf32>
+  return %0 : tensor<4xf32>
+}

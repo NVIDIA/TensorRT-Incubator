@@ -3784,6 +3784,23 @@ getTensorRTQOrDQOperation(TensorRTConversionPatternRewriter &rewriter,
   if (!customCallAttrs.contains("mode"))
     return failure();
   auto qdqMode = cast<StringAttr>(customCallAttrs.get("mode"));
+  SmallVector<StringRef> markers = {
+      tensorrt::TensorRTDialect::kTensorRTPerTensorQuantizationMarker,
+      tensorrt::TensorRTDialect::kTensorRTPerChannelQuantizationMarker,
+      tensorrt::TensorRTDialect::kTensorRTBlockQuantizationMarker,
+  };
+
+  if (std::is_same_v<OpTy, tensorrt::DequantizeOp>) {
+    markers = {
+        tensorrt::TensorRTDialect::kTensorRTPerTensorDequantizationMarker,
+        tensorrt::TensorRTDialect::kTensorRTPerChannelDequantizationMarker,
+        tensorrt::TensorRTDialect::kTensorRTBlockDequantizationMarker};
+  }
+
+  if (!llvm::is_contained(markers, qdqMode.getValue())) {
+    return failure();
+  }
+
   // For per-channel quantization/dequantization, axis is required.
   if ((qdqMode ==
            tensorrt::TensorRTDialect::kTensorRTPerChannelQuantizationMarker ||
