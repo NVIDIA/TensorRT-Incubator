@@ -42,8 +42,29 @@ static BoundsArray extUIRanges(ArrayRef<ConstantIntRanges> ranges,
 static BoundsArray truncRanges(ArrayRef<ConstantIntRanges> ranges,
                                unsigned destWidth) {
   SmallVector<ConstantIntRanges> result;
-  for (const auto &l : ranges)
-    result.push_back(intrange::truncRange(l, destWidth));
+  auto allTrueRange = ConstantIntRanges::constant(APInt(1, 1));
+  auto allFalseRange = ConstantIntRanges::constant(APInt(1, 0));
+  auto mixedTrueFalseRange = ConstantIntRanges::maxRange(1);
+
+  for (const auto &l : ranges) {
+    auto bounds = intrange::truncRange(l, destWidth);
+    if (destWidth == 1) {
+      if (l.smin().isZero() && l.smax().isZero()) {
+        bounds = allFalseRange;
+      } else if (l.smin().sgt(0) || l.smax().slt(0)) {
+        bounds = allTrueRange;
+      } else if (!l.umin().isZero()) {
+        bounds = allTrueRange;
+      } else if (l.umax().isZero()) {
+        bounds = allFalseRange;
+      } else {
+        bounds = mixedTrueFalseRange;
+      }
+    }
+
+    result.push_back(bounds);
+  }
+
   return BoundsArray(result);
 }
 
