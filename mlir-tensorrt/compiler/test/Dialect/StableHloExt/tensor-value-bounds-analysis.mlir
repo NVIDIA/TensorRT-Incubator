@@ -77,3 +77,16 @@ func.func @stablehlo_slice_2d_with_stride() -> tensor<2x1xi32> {
 //      CHECK: test_tag: slice:
 // CHECK-NEXT:  operand #0: <[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6]>
 // CHECK-NEXT:  result #0: <[2, 2], [5, 5]>
+
+// -----
+// CHECK-LABEL: func stablehlo_convert_even_int_to_bool:
+//      CHECK: test_tag: convert:
+// CHECK-NEXT:  operand #0: <[2, 2], [-2, -2]>
+// CHECK-NEXT:  result #0: <[-1, -1], [-1, -1]>
+
+func.func @stablehlo_convert_even_int_to_bool() -> tensor<2xi1>
+{
+  %cst = arith.constant dense<[2, -2]> : tensor<2xi32>
+  %0 = stablehlo.convert %cst {tag = "convert"} : (tensor<2xi32>) -> tensor<2xi1>
+  return %0 : tensor<2xi1>
+}
