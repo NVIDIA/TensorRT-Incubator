@@ -181,6 +181,34 @@ public:
   }
 };
 
+class ReshapeOpImpl : public InferTensorValueRangeInterface::ExternalModel<
+                          ReshapeOpImpl, stablehlo::ReshapeOp> {
+public:
+  void
+  inferResultRangesFromOptional(Operation *op_,
+                                ArrayRef<IntOrTensorValueRange> argRanges,
+                                SetTensorValueLatticeFn setResultRanges) const {
+    auto reshapOp = dyn_cast<stablehlo::ReshapeOp>(op_);
+    auto result = reshapOp.getResult();
+    if (argRanges.empty() ||
+        !BoundsArray::shouldAnalyzeValueBounds(reshapOp.getOperand()) ||
+        !BoundsArray::shouldAnalyzeValueBounds(result)) {
+      setResultRanges(result, BoundsArray());
+      return;
+    }
+
+    const auto *bound0 = argRanges.front().dyn_cast<const BoundsArray *>();
+    if (!bound0 || bound0->isUninitialized()) {
+      setResultRanges(result, BoundsArray());
+      return;
+    }
+
+    setResultRanges(result, *bound0);
+
+    return;
+  }
+};
+
 } // namespace
 
 void mlir::stablehlo::registerInferTensorValueRangeInterfaceExternalModels(
@@ -189,5 +217,6 @@ void mlir::stablehlo::registerInferTensorValueRangeInterfaceExternalModels(
       +[](MLIRContext *ctx, stablehlo::StablehloDialect *dialect) {
         stablehlo::ConvertOp::attachInterface<ConvertOpImpl>(*ctx);
         stablehlo::SliceOp::attachInterface<SliceOpImpl>(*ctx);
+        stablehlo::ReshapeOp::attachInterface<ReshapeOpImpl>(*ctx);
       });
 }
